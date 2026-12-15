@@ -1,0 +1,73 @@
+{
+ "id": "hopper",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  2.69,
+  2.09,
+  3.12
+ ],
+ "dist400": [
+  2.69,
+  3.08,
+  3.12
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 2.695,
+   "airFrac": 0.455,
+   "contactFrac": 0.056,
+   "turns": -0.432,
+   "cyRange": 0.353,
+   "cyMax": 0.508,
+   "vmax": 12.578,
+   "strainMax": 0.733,
+   "yMin": -0.019,
+   "backFrac": 0.034
+  },
+  {
+   "dist": 3.083,
+   "airFrac": 0.834,
+   "contactFrac": 0.017,
+   "turns": 0.122,
+   "cyRange": 1.483,
+   "cyMax": 1.669,
+   "vmax": 15.358,
+   "strainMax": 1.056,
+   "yMin": -0.018,
+   "backFrac": 0.168
+  },
+  {
+   "dist": 3.117,
+   "airFrac": 0.559,
+   "contactFrac": 0.044,
+   "turns": -1.289,
+   "cyRange": 0.519,
+   "cyMax": 0.739,
+   "vmax": 9.419,
+   "strainMax": 0.774,
+   "yMin": -0.015,
+   "backFrac": 0.09
+  }
+ ],
+ "words": [
+  "跳ねる",
+  "跳ねる",
+  "跳ねながら転がる（1.3 回転）"
+ ],
+ "N": 12,
+ "S": 29,
+ "muscles": 20,
+ "ms": 7828,
+ "msPerIter": 6.5
+}

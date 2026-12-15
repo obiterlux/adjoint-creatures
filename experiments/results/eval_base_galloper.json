@@ -1,0 +1,73 @@
+{
+ "id": "galloper",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.4,
+  3.01,
+  2.66
+ ],
+ "dist400": [
+  3.4,
+  3.79,
+  3.22
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.398,
+   "airFrac": 0.543,
+   "contactFrac": 0.037,
+   "turns": -1.494,
+   "cyRange": 0.629,
+   "cyMax": 0.918,
+   "vmax": 18.291,
+   "strainMax": 1.101,
+   "yMin": -0.026,
+   "backFrac": 0.162
+  },
+  {
+   "dist": 3.791,
+   "airFrac": 0.501,
+   "contactFrac": 0.04,
+   "turns": -0.117,
+   "cyRange": 0.358,
+   "cyMax": 0.608,
+   "vmax": 14.242,
+   "strainMax": 0.855,
+   "yMin": -0.04,
+   "backFrac": 0.024
+  },
+  {
+   "dist": 3.22,
+   "airFrac": 0.497,
+   "contactFrac": 0.039,
+   "turns": 0.558,
+   "cyRange": 0.725,
+   "cyMax": 0.892,
+   "vmax": 14.823,
+   "strainMax": 0.83,
+   "yMin": -0.016,
+   "backFrac": 0.092
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（1.5 回転）",
+  "跳ねる",
+  "跳ねる"
+ ],
+ "N": 18,
+ "S": 41,
+ "muscles": 33,
+ "ms": 10266,
+ "msPerIter": 8.6
+}

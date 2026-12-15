@@ -1,0 +1,73 @@
+{
+ "id": "tripod",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.72,
+  2.22,
+  2.99
+ ],
+ "dist400": [
+  3.72,
+  2.22,
+  2.99
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.725,
+   "airFrac": 0.447,
+   "contactFrac": 0.044,
+   "turns": -2.783,
+   "cyRange": 0.32,
+   "cyMax": 0.539,
+   "vmax": 15.306,
+   "strainMax": 0.986,
+   "yMin": -0.025,
+   "backFrac": 0
+  },
+  {
+   "dist": 2.221,
+   "airFrac": 0.637,
+   "contactFrac": 0.038,
+   "turns": 0.029,
+   "cyRange": 0.479,
+   "cyMax": 0.714,
+   "vmax": 17.236,
+   "strainMax": 0.926,
+   "yMin": -0.024,
+   "backFrac": 0.174
+  },
+  {
+   "dist": 2.989,
+   "airFrac": 0.591,
+   "contactFrac": 0.033,
+   "turns": -0.007,
+   "cyRange": 0.352,
+   "cyMax": 0.527,
+   "vmax": 16.293,
+   "strainMax": 1.098,
+   "yMin": -0.028,
+   "backFrac": 0.096
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（2.8 回転）",
+  "跳ねる",
+  "跳ねる"
+ ],
+ "N": 18,
+ "S": 41,
+ "muscles": 41,
+ "ms": 10113,
+ "msPerIter": 8.4
+}

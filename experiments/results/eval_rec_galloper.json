@@ -1,0 +1,75 @@
+{
+ "id": "galloper",
+ "cfg": {
+  "patience": 40
+ },
+ "tag": "rec",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.32,
+  3.01,
+  5.31
+ ],
+ "dist400": [
+  3.86,
+  3.53,
+  5.31
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.863,
+   "airFrac": 0.427,
+   "contactFrac": 0.055,
+   "turns": -0.422,
+   "cyRange": 0.317,
+   "cyMax": 0.466,
+   "vmax": 14.026,
+   "strainMax": 0.757,
+   "yMin": -0.02,
+   "backFrac": 0.116
+  },
+  {
+   "dist": 3.527,
+   "airFrac": 0.507,
+   "contactFrac": 0.039,
+   "turns": 0.506,
+   "cyRange": 0.329,
+   "cyMax": 0.568,
+   "vmax": 14.097,
+   "strainMax": 1.025,
+   "yMin": -0.023,
+   "backFrac": 0
+  },
+  {
+   "dist": 5.313,
+   "airFrac": 0.537,
+   "contactFrac": 0.033,
+   "turns": -0.006,
+   "cyRange": 0.458,
+   "cyMax": 0.726,
+   "vmax": 13.601,
+   "strainMax": 0.848,
+   "yMin": -0.019,
+   "backFrac": 0.002
+  }
+ ],
+ "words": [
+  "跳ねる",
+  "跳ねる",
+  "跳ねる"
+ ],
+ "N": 18,
+ "S": 41,
+ "muscles": 33,
+ "ms": 12536,
+ "msPerIter": 10.4
+}

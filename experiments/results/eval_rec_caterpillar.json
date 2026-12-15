@@ -1,0 +1,75 @@
+{
+ "id": "caterpillar",
+ "cfg": {
+  "patience": 40
+ },
+ "tag": "rec",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  2.41,
+  3.38,
+  2.2
+ ],
+ "dist400": [
+  4.01,
+  3.54,
+  3.43
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 4.012,
+   "airFrac": 0.377,
+   "contactFrac": 0.039,
+   "turns": -1.144,
+   "cyRange": 0.325,
+   "cyMax": 0.522,
+   "vmax": 15.327,
+   "strainMax": 0.891,
+   "yMin": -0.024,
+   "backFrac": 0
+  },
+  {
+   "dist": 3.545,
+   "airFrac": 0.263,
+   "contactFrac": 0.045,
+   "turns": -0.01,
+   "cyRange": 0.28,
+   "cyMax": 0.533,
+   "vmax": 11.609,
+   "strainMax": 0.732,
+   "yMin": -0.017,
+   "backFrac": 0.03
+  },
+  {
+   "dist": 3.428,
+   "airFrac": 0.515,
+   "contactFrac": 0.031,
+   "turns": -0.076,
+   "cyRange": 0.431,
+   "cyMax": 0.665,
+   "vmax": 15.595,
+   "strainMax": 0.895,
+   "yMin": -0.018,
+   "backFrac": 0.108
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（1.1 回転）",
+  "小さく跳ねながら走る",
+  "跳ねる"
+ ],
+ "N": 22,
+ "S": 51,
+ "muscles": 40,
+ "ms": 15502,
+ "msPerIter": 12.9
+}

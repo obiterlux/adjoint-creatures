@@ -1,0 +1,73 @@
+{
+ "id": "caterpillar",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  2.83,
+  3.38,
+  2.2
+ ],
+ "dist400": [
+  3.02,
+  3.38,
+  3.97
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.02,
+   "airFrac": 0.477,
+   "contactFrac": 0.037,
+   "turns": -0.457,
+   "cyRange": 0.484,
+   "cyMax": 0.685,
+   "vmax": 14.481,
+   "strainMax": 0.834,
+   "yMin": -0.018,
+   "backFrac": 0.024
+  },
+  {
+   "dist": 3.382,
+   "airFrac": 0.403,
+   "contactFrac": 0.039,
+   "turns": 0.059,
+   "cyRange": 0.316,
+   "cyMax": 0.573,
+   "vmax": 10.084,
+   "strainMax": 0.662,
+   "yMin": -0.014,
+   "backFrac": 0.032
+  },
+  {
+   "dist": 3.973,
+   "airFrac": 0.409,
+   "contactFrac": 0.039,
+   "turns": -0.348,
+   "cyRange": 0.377,
+   "cyMax": 0.574,
+   "vmax": 13.545,
+   "strainMax": 0.852,
+   "yMin": -0.017,
+   "backFrac": 0.002
+  }
+ ],
+ "words": [
+  "跳ねる",
+  "跳ねる",
+  "跳ねる"
+ ],
+ "N": 22,
+ "S": 51,
+ "muscles": 40,
+ "ms": 11828,
+ "msPerIter": 9.9
+}

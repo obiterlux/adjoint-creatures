@@ -1,0 +1,75 @@
+{
+ "id": "biped",
+ "cfg": {
+  "patience": 40
+ },
+ "tag": "rec",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.01,
+  2.68,
+  2.51
+ ],
+ "dist400": [
+  3.74,
+  3.12,
+  2.82
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.741,
+   "airFrac": 0.475,
+   "contactFrac": 0.037,
+   "turns": -2.049,
+   "cyRange": 0.33,
+   "cyMax": 0.554,
+   "vmax": 12.176,
+   "strainMax": 0.799,
+   "yMin": -0.023,
+   "backFrac": 0.072
+  },
+  {
+   "dist": 3.117,
+   "airFrac": 0.501,
+   "contactFrac": 0.037,
+   "turns": -1.888,
+   "cyRange": 0.437,
+   "cyMax": 0.622,
+   "vmax": 14.406,
+   "strainMax": 0.936,
+   "yMin": -0.023,
+   "backFrac": 0.002
+  },
+  {
+   "dist": 2.824,
+   "airFrac": 0.429,
+   "contactFrac": 0.04,
+   "turns": 0.405,
+   "cyRange": 0.472,
+   "cyMax": 0.677,
+   "vmax": 16.578,
+   "strainMax": 1.005,
+   "yMin": -0.023,
+   "backFrac": 0.048
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（2.0 回転）",
+  "跳ねながら転がる（1.9 回転）",
+  "跳ねる"
+ ],
+ "N": 21,
+ "S": 50,
+ "muscles": 41,
+ "ms": 14175,
+ "msPerIter": 11.8
+}

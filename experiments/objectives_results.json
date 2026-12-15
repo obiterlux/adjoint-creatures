@@ -1,0 +1,1160 @@
+{
+ "jump": {
+  "source": "// ===== 世界プログラム: 高く跳ぶ =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst sharp = 8      range 2..20      \"最高点の鋭さ\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\nstate top                // exp(sharp × 重心の高さ) の時間積分\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n\n  // ---- 記録: 重心の高さの「滑らかな最大」の材料をためる ----\n  top' = top + dt * exp(sharp * cy)\n}\n\n// ---- 目的: 重心の最高到達高さ（log-sum-exp による滑らかな最大）----\nloss {\n  loss = -log(top / time) / sharp\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 1.587101236493031e-8,
+     "ad": 0.0018163289494277752,
+     "fd": 0.001816328920600796
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 6.592211821558911e-9,
+     "ad": 0.005389169646096669,
+     "fd": 0.0053891696105701214
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 1.1866162767293258e-8,
+     "ad": 0.002138603070031642,
+     "fd": 0.00213860304465463
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 1.1817538152674278e-8,
+     "ad": 0.0051373052253145006,
+     "fd": 0.0051373051646042
+    }
+   ],
+   "gradCheckMax": 1.587101236493031e-8
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": -0.443,
+    "lossBest": -1.376,
+    "lossReplay": -1.376,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "maxCy": [
+      0.52,
+      1.621
+     ],
+     "finalCx": [
+      0.971,
+      -0.682
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": -0.531,
+    "lossBest": -1.34,
+    "lossReplay": -1.34,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "maxCy": [
+      0.699,
+      1.584
+     ],
+     "finalCx": [
+      1.335,
+      0.955
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": -0.402,
+    "lossBest": -2.097,
+    "lossReplay": -2.097,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "maxCy": [
+      0.513,
+      2.391
+     ],
+     "finalCx": [
+      0.461,
+      1.407
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": -0.463,
+    "lossBest": -2.838,
+    "lossReplay": -2.838,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "maxCy": [
+      0.658,
+      3.083
+     ],
+     "finalCx": [
+      0.102,
+      -2.012
+     ]
+    }
+   }
+  ]
+ },
+ "back": {
+  "source": "// ===== 世界プログラム: 後ろへ進む =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n}\n\n// ---- 目的: 終わりの時刻に重心がどれだけ左（後ろ）にいるか ----\nloss {\n  var sx = 0.0\n  for i in 0..N { sx += x[i] }\n  loss = sx / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 2.276299232736149e-9,
+     "ad": 0.004924884885255977,
+     "fd": 0.004924884874045465
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 4.295162580780466e-9,
+     "ad": 0.010433345132144212,
+     "fd": 0.010433345176957126
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 4.069105457313772e-9,
+     "ad": -0.009598123744601136,
+     "fd": -0.009598123705545358
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 1.999240962452343e-9,
+     "ad": -0.022011721739365324,
+     "fd": -0.022011721695358588
+    }
+   ],
+   "gradCheckMax": 4.295162580780466e-9
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": 0.971,
+    "lossBest": -3.973,
+    "lossReplay": -3.973,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.971,
+      -3.973
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": 1.335,
+    "lossBest": -4.246,
+    "lossReplay": -4.246,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      1.335,
+      -4.246
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": 0.461,
+    "lossBest": -1.537,
+    "lossReplay": -1.537,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.461,
+      -1.537
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": 0.102,
+    "lossBest": -1.995,
+    "lossReplay": -1.995,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.102,
+      -1.995
+     ]
+    }
+   }
+  ]
+ },
+ "eco": {
+  "source": "// ===== 世界プログラム: 省エネで進む =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst weff = 3       range 0..6       \"省エネの重み\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\nstate effort             // 筋肉の仕事（指令の二乗の時間積分）\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n\n  // ---- 記録: 筋肉の仕事（筋肉 1 本あたりの指令の二乗）を時間積分 ----\n  var nm = 0.0\n  var e2 = 0.0\n  for s in 0..S { nm += muscle[s]; e2 += act[s] * act[s] }\n  effort' = effort + dt * e2 / (nm + 1e-9)\n}\n\n// ---- 目的: 進んだ距離 − 重み × 筋肉の仕事 ----\nloss {\n  var sx = 0.0\n  for i in 0..N { sx += x[i] }\n  loss = -sx / N + weff * effort\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 4.827938170578591e-7,
+     "ad": 0.000019308952655372447,
+     "fd": 0.00001930894333312949
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 7.66404130512658e-9,
+     "ad": -0.006013605803309062,
+     "fd": -0.006013605849397585
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 1.6203270598671482e-7,
+     "ad": -0.0004891188119693488,
+     "fd": -0.0004891188912226063
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 1.3646966167977157e-8,
+     "ad": 0.005241325278711867,
+     "fd": 0.005241325207183678
+    }
+   ],
+   "gradCheckMax": 4.827938170578591e-7
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": 1.254,
+    "lossBest": 0.594,
+    "lossReplay": 0.594,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.971,
+      2.072
+     ],
+     "effort": [
+      0.742,
+      0.889
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": 0.898,
+    "lossBest": 0.596,
+    "lossReplay": 0.596,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      1.335,
+      2
+     ],
+     "effort": [
+      0.744,
+      0.865
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": 1.827,
+    "lossBest": 1.244,
+    "lossReplay": 1.244,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.461,
+      1.413
+     ],
+     "effort": [
+      0.763,
+      0.886
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": 2.211,
+    "lossBest": 0.217,
+    "lossReplay": 0.217,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.102,
+      2.224
+     ],
+     "effort": [
+      0.771,
+      0.813
+     ]
+    }
+   }
+  ]
+ },
+ "tall": {
+  "source": "// ===== 世界プログラム: 背伸び =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst sharp = 12     range 4..30      \"最上点の鋭さ\"\nconst wair = 1       range 0..5       \"浮いたときの減点\"\nconst wstill = 0.05  range 0..0.5     \"最後に静止する重み\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\nstate tall               // (最上点の高さ − 浮いた分の減点) × 時刻 の時間積分\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n\n  // ---- 記録: 最上点の高さ − 浮いた分の減点（どちらも滑らかな最大・最小）を、後の時刻ほど重く積算 ----\n  var es = 0.0\n  var eb = 0.0\n  for i in 0..N { es += exp(sharp * y[i]); eb += exp(-sharp * y[i]) }\n  let topy = log(es / N) / sharp\n  let boty = -log(eb / N) / sharp\n  tall' = tall + dt * time * (topy - wair * boty)\n}\n\n// ---- 目的: 終盤ほど重い時間平均の（最上点の高さ − 浮いた分の減点）− 最後の運動の減点 ----\nloss {\n  var v2 = 0.0\n  for i in 0..N { v2 += vx[i] * vx[i] + vy[i] * vy[i] }\n  loss = -tall / (0.5 * time * time) + wstill * v2 / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 5.024793676099577e-9,
+     "ad": 0.019925041383683093,
+     "fd": 0.01992504128356387
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 2.0798025599647525e-7,
+     "ad": -0.0006087921122263709,
+     "fd": -0.0006087922388431366
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 2.200096032429762e-9,
+     "ad": -0.004172291863926306,
+     "fd": -0.004172291873105749
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 1.5135556166014338e-10,
+     "ad": 0.004094324185863946,
+     "fd": 0.004094324185244247
+    }
+   ],
+   "gradCheckMax": 2.0798025599647525e-7
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": -0.51,
+    "lossBest": -0.585,
+    "lossReplay": -0.585,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalTop": [
+      0.715,
+      0.92
+     ],
+     "minTopLate": [
+      0.715,
+      0.875
+     ],
+     "finalBottom": [
+      -0.006,
+      -0.002
+     ],
+     "finalSpeed2": [
+      0.268,
+      0.729
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": 0.219,
+    "lossBest": -0.426,
+    "lossReplay": -0.426,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalTop": [
+      0.975,
+      0.871
+     ],
+     "minTopLate": [
+      0.688,
+      0.653
+     ],
+     "finalBottom": [
+      0.034,
+      -0.003
+     ],
+     "finalSpeed2": [
+      15.23,
+      1.112
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": -0.362,
+    "lossBest": -0.463,
+    "lossReplay": -0.463,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalTop": [
+      0.654,
+      0.846
+     ],
+     "minTopLate": [
+      0.493,
+      0.733
+     ],
+     "finalBottom": [
+      0.029,
+      -0.002
+     ],
+     "finalSpeed2": [
+      0.457,
+      0.158
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": -0.357,
+    "lossBest": -0.573,
+    "lossReplay": -0.573,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalTop": [
+      0.683,
+      0.799
+     ],
+     "minTopLate": [
+      0.58,
+      0.798
+     ],
+     "finalBottom": [
+      0,
+      -0.012
+     ],
+     "finalSpeed2": [
+      0.97,
+      0.185
+     ]
+    }
+   }
+  ]
+ },
+ "spin": {
+  "source": "// ===== 世界プログラム: 回る =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst spindir = 1    range -1..1      \"回る向き（正: 反時計回り）\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\nstate turn               // 重心まわりの回転角 [rad]\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n\n  // ---- 記録: 重心まわりの角速度 = 角運動量 ÷ 慣性モーメント を時間積分 ----\n  var angmom = 0.0\n  var inertia = 0.0\n  for i in 0..N {\n    let rx = x[i] - cx\n    let ry = y[i] - cy\n    angmom += rx * vy[i] - ry * vx[i]\n    inertia += rx * rx + ry * ry\n  }\n  turn' = turn + dt * angmom / (inertia + 1e-9)\n}\n\n// ---- 目的: 重心まわりにどれだけ回ったか ----\nloss {\n  loss = -spindir * turn\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 1.5607508937528928e-9,
+     "ad": -0.007459578417274658,
+     "fd": -0.007459578428917202
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 2.06592430103019e-9,
+     "ad": 0.010597231259837879,
+     "fd": 0.010597231281730957
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 4.447792013064272e-9,
+     "ad": 0.02081285244385307,
+     "fd": 0.02081285235128183
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 4.86257741514185e-9,
+     "ad": 0.04998098818171676,
+     "fd": 0.04998098793868033
+    }
+   ],
+   "gradCheckMax": 4.86257741514185e-9
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": -0.051,
+    "lossBest": -7.84,
+    "lossReplay": -7.84,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "turn": [
+      0.051,
+      7.84
+     ],
+     "geoTurn": [
+      0.086,
+      7.221
+     ],
+     "finalCx": [
+      0.971,
+      -1.92
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": -0.367,
+    "lossBest": -16.162,
+    "lossReplay": -16.162,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "turn": [
+      0.367,
+      16.162
+     ],
+     "geoTurn": [
+      0.02,
+      12.148
+     ],
+     "finalCx": [
+      1.335,
+      -0.404
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": 1.443,
+    "lossBest": -9.604,
+    "lossReplay": -9.604,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "turn": [
+      -1.443,
+      9.604
+     ],
+     "geoTurn": [
+      -1.399,
+      9.888
+     ],
+     "finalCx": [
+      0.461,
+      0.458
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": -1.949,
+    "lossBest": -8.662,
+    "lossReplay": -8.662,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "turn": [
+      1.949,
+      8.662
+     ],
+     "geoTurn": [
+      1.851,
+      11.566
+     ],
+     "finalCx": [
+      0.102,
+      -0.166
+     ]
+    }
+   }
+  ]
+ },
+ "ice": {
+  "source": "// ===== 世界プログラム: 氷の上を進む =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 0.15      range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n}\n\n// ---- 目的: 氷の上で、終わりの時刻に重心がどれだけ右にいるか ----\nloss {\n  var sx = 0.0\n  for i in 0..N { sx += x[i] }\n  loss = -sx / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 3.614948120794029e-8,
+     "ad": -0.0006858678595425441,
+     "fd": -0.0006858678347487768
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 1.1769993638748073e-8,
+     "ad": -0.001350103257211825,
+     "fd": -0.001350103273102532
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 5.596489212619963e-8,
+     "ad": 0.0002734868908128761,
+     "fd": 0.00027348687550721174
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 6.103588648436231e-9,
+     "ad": 0.0017865151159017897,
+     "fd": 0.0017865151268059432
+    }
+   ],
+   "gradCheckMax": 5.596489212619963e-8
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": -0.288,
+    "lossBest": -1.37,
+    "lossReplay": -1.37,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.288,
+      1.37
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": -1.261,
+    "lossBest": -1.327,
+    "lossReplay": -1.327,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      1.261,
+      1.327
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": -0.063,
+    "lossBest": -1.587,
+    "lossReplay": -1.587,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.063,
+      1.587
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": -0.661,
+    "lossBest": -1.976,
+    "lossReplay": -1.976,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.661,
+      1.976
+     ]
+    }
+   }
+  ]
+ },
+ "hill": {
+  "source": "// ===== 世界プログラム: 坂を登る =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst slope = 0.25   range 0..0.6     \"坂の傾き [rad]\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] - g * sin(slope) + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g * cos(slope) + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n}\n\n// ---- 目的: 坂に沿って、終わりの時刻に重心がどれだけ登ったか ----\nloss {\n  var sx = 0.0\n  for i in 0..N { sx += x[i] }\n  loss = -sx / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 4.383141717697473e-9,
+     "ad": -0.004569276166712571,
+     "fd": -0.004569276146684786
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 7.2513561355403255e-9,
+     "ad": -0.009478616887252963,
+     "fd": -0.009478616818520136
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 3.141899354153019e-10,
+     "ad": 0.008803683418388645,
+     "fd": 0.008803683421154673
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 6.560980219412372e-11,
+     "ad": 0.019676704350505076,
+     "fd": 0.01967670434921409
+    }
+   ],
+   "gradCheckMax": 7.2513561355403255e-9
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": 0.954,
+    "lossBest": -0.957,
+    "lossReplay": -0.957,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -0.954,
+      0.957
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": 1.365,
+    "lossBest": -1.553,
+    "lossReplay": -1.553,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -1.365,
+      1.553
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": -0.339,
+    "lossBest": -1.241,
+    "lossReplay": -1.241,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.339,
+      1.241
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": 1.779,
+    "lossBest": 0.02,
+    "lossReplay": 0.02,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -1.779,
+      -0.02
+     ]
+    }
+   }
+  ]
+ },
+ "target": {
+  "source": "// ===== 世界プログラム: 目標にぴったり止まる =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst goal = 2       range -3..5      \"目標地点 x\"\nconst wpath = 1      range 0..3       \"早く着いて留まる重み\"\nconst wstill = 0.2   range 0..1       \"止まる重み\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\nstate late               // 目標からのずれの二乗 × 時刻² の時間積分\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n\n  // ---- 記録: 目標からのずれの二乗を、後の時刻ほど重く積算 ----\n  late' = late + dt * time * time * (cx - goal) * (cx - goal)\n}\n\n// ---- 目的: 終わりの時刻に重心が目標地点にいて、止まっていて、終盤もそこに留まっていること ----\nloss {\n  var sx = 0.0\n  var v2 = 0.0\n  for i in 0..N { sx += x[i]; v2 += vx[i] * vx[i] + vy[i] * vy[i] }\n  let miss = sx / N - goal\n  loss = miss * miss + wpath * 3 * late / (time * time * time) + wstill * v2 / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 1.342928589608893e-8,
+     "ad": 0.053143535619721356,
+     "fd": 0.05314353490604162
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 2.0200347352914015e-8,
+     "ad": -0.0683113667377772,
+     "fd": -0.06831136811769056
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 1.5615943476539427e-8,
+     "ad": 0.02644917266089923,
+     "fd": 0.026449173073928023
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 5.017132288970656e-9,
+     "ad": 0.13856802974631457,
+     "fd": 0.13856802905110044
+    }
+   ],
+   "gradCheckMax": 2.0200347352914015e-8
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": 3.014,
+    "lossBest": 0.773,
+    "lossReplay": 0.773,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.971,
+      1.895
+     ],
+     "finalSpeed2": [
+      0.268,
+      1.773
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": 4.958,
+    "lossBest": 1.186,
+    "lossReplay": 1.186,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      1.335,
+      1.848
+     ],
+     "finalSpeed2": [
+      15.23,
+      4.256
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": 4.579,
+    "lossBest": 1.006,
+    "lossReplay": 1.006,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.461,
+      1.916
+     ],
+     "finalSpeed2": [
+      0.457,
+      2.442
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": 7.411,
+    "lossBest": 0.925,
+    "lossReplay": 0.925,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.102,
+      2.043
+     ],
+     "finalSpeed2": [
+      0.97,
+      2.224
+     ]
+    }
+   }
+  ]
+ },
+ "moon": {
+  "source": "// ===== 世界プログラム: 月面を進む =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 1.62       range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 0.2     range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * vx[i] + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n}\n\n// ---- 目的: 月面で、終わりの時刻に重心がどれだけ右にいるか ----\nloss {\n  var sx = 0.0\n  for i in 0..N { sx += x[i] }\n  loss = -sx / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 2.379634387409027e-9,
+     "ad": -0.006578283849978149,
+     "fd": -0.006578283834324239
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 6.905805779515883e-9,
+     "ad": -0.0218518912712732,
+     "fd": -0.021851891120368283
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 4.8660986249184085e-11,
+     "ad": 0.007667707372189886,
+     "fd": 0.007667707371816768
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 4.2792616560988094e-11,
+     "ad": 0.016937065416108482,
+     "fd": 0.016937065416833263
+    }
+   ],
+   "gradCheckMax": 6.905805779515883e-9
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": 0.374,
+    "lossBest": -0.768,
+    "lossReplay": -0.768,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -0.374,
+      0.768
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": -0.106,
+    "lossBest": -6.605,
+    "lossReplay": -6.605,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      0.106,
+      6.605
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": -1.577,
+    "lossBest": -5.691,
+    "lossReplay": -5.691,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      1.577,
+      5.691
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": -1.691,
+    "lossBest": -2.931,
+    "lossReplay": -2.931,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      1.691,
+      2.931
+     ]
+    }
+   }
+  ]
+ },
+ "wind": {
+  "source": "// ===== 世界プログラム: 向かい風に逆らう =====\n// 物理法則・脳・目的関数がすべてここに書いてあります。書き換えると、\n// コンパイラが逆モード自動微分で「随伴プログラム」を作り直し、生きものはその世界で学び直します。\n\ndim N, S                 // 質点の数・ばねの数（体の形から決まる）\ndim K = 6                // 体内時計（位相のずれた正弦波）の本数\ndim H = 20               // 脳の隠れ層の大きさ\n\nconst dt = 0.004\nconst g = 9.8        range 0..25      \"重力\"\nconst mu = 1.2       range 0..3       \"地面の摩擦\"\nconst kspring = 6000 range 2000..12000 \"ばねの硬さ\"\nconst cdamp = 25     range 0..80      \"ばねの減衰\"\nconst drag = 1       range 0..3       \"空気抵抗\"\nconst omega = 10     range 3..25      \"体内時計の速さ\"\nconst amp = 0.3      range 0..0.5     \"筋肉の伸縮幅\"\nconst wind = -3      range -10..10    \"風の速さ（負は向かい風）\"\n\n// 体のつながり（ホストが体の形から与える）\nconst sa[S]: int in 0..N, sb[S]: int in 0..N\nconst rest0[S], muscle[S]\n\n// マウスでつかむ力（学習中は grab = -1）\nconst grab: int = -1\nconst kgrab = 0, mx = 0, my = 0\n\n// 脳: 体内時計 + 体性感覚（重心から見た各質点の位置）→ 隠れ層 → 各筋肉の収縮指令\nparam Wc[H, K] ~ 0.6\nparam Wx[H, N] ~ 0.25, Wy[H, N] ~ 0.25\nparam b1[H] = 0\nparam W2[S, H] ~ 0.35\nparam b2[S] = 0\n\nstate x[N], y[N], vx[N], vy[N]\ntemp osc[K], hid[H], act[S], fx[N], fy[N]\n\nstep {\n  // ---- 感覚: 重心 ----\n  var sx = 0.0\n  var sy = 0.0\n  for i in 0..N { sx += x[i]; sy += y[i] }\n  let cx = sx / N\n  let cy = sy / N\n\n  // ---- 脳 ----\n  for k in 0..K { osc[k] = sin(omega * time + 2 * pi * k / K) }\n  for h in 0..H {\n    var a = b1[h]\n    for k in 0..K { a += Wc[h, k] * osc[k] }\n    for i in 0..N { a += Wx[h, i] * (x[i] - cx) + Wy[h, i] * (y[i] - cy) }\n    hid[h] = tanh(a)\n  }\n  for s in 0..S {\n    var a = b2[s]\n    for h in 0..H { a += W2[s, h] * hid[h] }\n    act[s] = tanh(a) * muscle[s]\n  }\n\n  // ---- ばねと筋肉 ----\n  for s in 0..S {\n    let i = sa[s]\n    let j = sb[s]\n    let dx = x[j] - x[i]\n    let dy = y[j] - y[i]\n    let len = sqrt(dx * dx + dy * dy + 1e-10)\n    let ux = dx / len\n    let uy = dy / len\n    let target = rest0[s] * (1 + amp * act[s])\n    let closing = (vx[j] - vx[i]) * ux + (vy[j] - vy[i]) * uy\n    let f = kspring * (len - target) + cdamp * closing\n    fx[i] += f * ux\n    fy[i] += f * uy\n    fx[j] -= f * ux\n    fy[j] -= f * uy\n  }\n\n  // ---- 積分と接地（クーロン摩擦つきの速度レベル接触）----\n  for i in 0..N {\n    let hold = i == grab ? kgrab : 0.0\n    let ax = fx[i] - drag * (vx[i] - wind) + hold * (mx - x[i]) - 0.03 * hold * vx[i]\n    let ay = fy[i] - drag * vy[i] - g + hold * (my - y[i]) - 0.03 * hold * vy[i]\n    let ux = vx[i] + dt * ax\n    let uy = vy[i] + dt * ay\n    let touch = y[i] < 0\n    let jn = touch && uy < 0 ? -uy : 0.0      // 地面が返す法線インパルス\n    let lim = mu * jn                          // 摩擦が打ち消せる上限\n    let jt = touch ? clamp(-ux, -lim, lim) : 0.0\n    let wx = ux + jt\n    let wy = uy + jn\n    vx'[i] = wx\n    vy'[i] = wy\n    x'[i] = x[i] + dt * wx\n    y'[i] = y[i] + dt * wy\n  }\n}\n\n// ---- 目的: 向かい風の中で、終わりの時刻に重心がどれだけ右にいるか ----\nloss {\n  var sx = 0.0\n  for i in 0..N { sx += x[i] }\n  loss = -sx / N\n}\n",
+  "check": {
+   "compile": true,
+   "interpVsJit": {
+    "lossAbsDiff": 0,
+    "gradRelDiff": 0
+   },
+   "gradCheck": [
+    {
+     "body": "galloper",
+     "T": 30,
+     "relErr": 3.043423083253105e-9,
+     "ad": -0.004299392360284312,
+     "fd": -0.004299392373369182
+    },
+    {
+     "body": "galloper",
+     "T": 60,
+     "relErr": 5.285562599126834e-9,
+     "ad": -0.008738753945077215,
+     "fd": -0.008738753991266446
+    },
+    {
+     "body": "hopper",
+     "T": 30,
+     "relErr": 5.372333454326953e-10,
+     "ad": 0.009219944743190102,
+     "fd": 0.00921994473823684
+    },
+    {
+     "body": "hopper",
+     "T": 60,
+     "relErr": 1.271753845724277e-9,
+     "ad": 0.020111810964438214,
+     "fd": 0.02011181093886094
+    }
+   ],
+   "gradCheckMax": 5.285562599126834e-9
+  },
+  "runs": [
+   {
+    "body": "galloper",
+    "seed": 1,
+    "loss0": 0.809,
+    "lossBest": -0.049,
+    "lossReplay": -0.049,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -0.809,
+      0.049
+     ]
+    }
+   },
+   {
+    "body": "galloper",
+    "seed": 2,
+    "loss0": 1.547,
+    "lossBest": -0.623,
+    "lossReplay": -0.623,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -1.547,
+      0.623
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 1,
+    "loss0": 0.12,
+    "lossBest": -0.793,
+    "lossReplay": -0.793,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -0.12,
+      0.793
+     ]
+    }
+   },
+   {
+    "body": "hopper",
+    "seed": 2,
+    "loss0": 1.565,
+    "lossBest": 0.012,
+    "lossReplay": 0.012,
+    "diverged": 0,
+    "nan": 0,
+    "metrics": {
+     "finalCx": [
+      -1.565,
+      -0.012
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "id": "kangaroo",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  2.16,
+  3.06,
+  2.87
+ ],
+ "dist400": [
+  2.26,
+  3.06,
+  3.02
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 2.256,
+   "airFrac": 0.605,
+   "contactFrac": 0.031,
+   "turns": -1.733,
+   "cyRange": 0.285,
+   "cyMax": 0.525,
+   "vmax": 16.394,
+   "strainMax": 0.902,
+   "yMin": -0.028,
+   "backFrac": 0.154
+  },
+  {
+   "dist": 3.064,
+   "airFrac": 0.639,
+   "contactFrac": 0.031,
+   "turns": -0.955,
+   "cyRange": 0.408,
+   "cyMax": 0.671,
+   "vmax": 14.976,
+   "strainMax": 0.97,
+   "yMin": -0.018,
+   "backFrac": 0.1
+  },
+  {
+   "dist": 3.017,
+   "airFrac": 0.569,
+   "contactFrac": 0.036,
+   "turns": -1.024,
+   "cyRange": 0.313,
+   "cyMax": 0.529,
+   "vmax": 15.962,
+   "strainMax": 0.915,
+   "yMin": -0.025,
+   "backFrac": 0.096
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（1.7 回転）",
+  "跳ねながら転がる（1.0 回転）",
+  "跳ねながら転がる（1.0 回転）"
+ ],
+ "N": 17,
+ "S": 40,
+ "muscles": 40,
+ "ms": 11574,
+ "msPerIter": 9.6
+}

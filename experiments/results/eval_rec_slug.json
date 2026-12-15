@@ -1,0 +1,75 @@
+{
+ "id": "slug",
+ "cfg": {
+  "patience": 40
+ },
+ "tag": "rec",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  4.48,
+  2.78,
+  4.49
+ ],
+ "dist400": [
+  4.48,
+  5.08,
+  4.8
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 4.484,
+   "airFrac": 0.553,
+   "contactFrac": 0.03,
+   "turns": -0.819,
+   "cyRange": 0.709,
+   "cyMax": 0.89,
+   "vmax": 14.217,
+   "strainMax": 0.941,
+   "yMin": -0.027,
+   "backFrac": 0.002
+  },
+  {
+   "dist": 5.077,
+   "airFrac": 0.645,
+   "contactFrac": 0.036,
+   "turns": -1.801,
+   "cyRange": 0.763,
+   "cyMax": 0.958,
+   "vmax": 21.991,
+   "strainMax": 1.093,
+   "yMin": -0.023,
+   "backFrac": 0.076
+  },
+  {
+   "dist": 4.795,
+   "airFrac": 0.569,
+   "contactFrac": 0.029,
+   "turns": -0.697,
+   "cyRange": 0.573,
+   "cyMax": 0.799,
+   "vmax": 17.811,
+   "strainMax": 0.958,
+   "yMin": -0.014,
+   "backFrac": 0
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（0.8 回転）",
+  "跳ねながら転がる（1.8 回転）",
+  "跳ねる"
+ ],
+ "N": 21,
+ "S": 56,
+ "muscles": 56,
+ "ms": 16110,
+ "msPerIter": 13.4
+}

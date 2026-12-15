@@ -1,0 +1,75 @@
+{
+ "id": "truss",
+ "cfg": {
+  "patience": 40
+ },
+ "tag": "rec",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.44,
+  3.19,
+  1.2
+ ],
+ "dist400": [
+  4.2,
+  3.19,
+  1.75
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 4.2,
+   "airFrac": 0.623,
+   "contactFrac": 0.05,
+   "turns": -1.585,
+   "cyRange": 0.587,
+   "cyMax": 0.695,
+   "vmax": 11.231,
+   "strainMax": 0.644,
+   "yMin": -0.017,
+   "backFrac": 0.002
+  },
+  {
+   "dist": 3.188,
+   "airFrac": 0.461,
+   "contactFrac": 0.077,
+   "turns": -0.198,
+   "cyRange": 0.441,
+   "cyMax": 0.565,
+   "vmax": 13.539,
+   "strainMax": 0.568,
+   "yMin": -0.013,
+   "backFrac": 0.024
+  },
+  {
+   "dist": 1.751,
+   "airFrac": 0.545,
+   "contactFrac": 0.081,
+   "turns": -0.055,
+   "cyRange": 0.246,
+   "cyMax": 0.368,
+   "vmax": 9.026,
+   "strainMax": 0.505,
+   "yMin": -0.014,
+   "backFrac": 0.096
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（1.6 回転）",
+  "跳ねる",
+  "跳ねる"
+ ],
+ "N": 9,
+ "S": 15,
+ "muscles": 7,
+ "ms": 7315,
+ "msPerIter": 6.1
+}

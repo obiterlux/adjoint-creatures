@@ -1,0 +1,73 @@
+{
+ "id": "scorpion",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3,
+  2.84,
+  1.8
+ ],
+ "dist400": [
+  3.7,
+  3.17,
+  2.65
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.696,
+   "airFrac": 0.776,
+   "contactFrac": 0.024,
+   "turns": -1.007,
+   "cyRange": 0.594,
+   "cyMax": 0.761,
+   "vmax": 14.805,
+   "strainMax": 1.049,
+   "yMin": -0.024,
+   "backFrac": 0.006
+  },
+  {
+   "dist": 3.174,
+   "airFrac": 0.523,
+   "contactFrac": 0.039,
+   "turns": 0.771,
+   "cyRange": 0.388,
+   "cyMax": 0.569,
+   "vmax": 15.582,
+   "strainMax": 0.963,
+   "yMin": -0.02,
+   "backFrac": 0
+  },
+  {
+   "dist": 2.651,
+   "airFrac": 0.689,
+   "contactFrac": 0.032,
+   "turns": -1.678,
+   "cyRange": 0.389,
+   "cyMax": 0.585,
+   "vmax": 14.195,
+   "strainMax": 0.794,
+   "yMin": -0.024,
+   "backFrac": 0.216
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（1.0 回転）",
+  "跳ねながら転がる（0.8 回転）",
+  "跳ねながら転がる（1.7 回転）"
+ ],
+ "N": 15,
+ "S": 35,
+ "muscles": 35,
+ "ms": 9954,
+ "msPerIter": 8.3
+}

@@ -1,0 +1,73 @@
+{
+ "id": "inchworm",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.52,
+  3.4,
+  3.86
+ ],
+ "dist400": [
+  3.67,
+  3.97,
+  3.9
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.671,
+   "airFrac": 0.741,
+   "contactFrac": 0.028,
+   "turns": 0.037,
+   "cyRange": 0.606,
+   "cyMax": 0.741,
+   "vmax": 11.872,
+   "strainMax": 0.818,
+   "yMin": -0.026,
+   "backFrac": 0
+  },
+  {
+   "dist": 3.968,
+   "airFrac": 0.667,
+   "contactFrac": 0.033,
+   "turns": -0.157,
+   "cyRange": 0.722,
+   "cyMax": 0.857,
+   "vmax": 13.162,
+   "strainMax": 0.813,
+   "yMin": -0.019,
+   "backFrac": 0
+  },
+  {
+   "dist": 3.904,
+   "airFrac": 0.758,
+   "contactFrac": 0.028,
+   "turns": -2.38,
+   "cyRange": 0.499,
+   "cyMax": 0.634,
+   "vmax": 17.773,
+   "strainMax": 0.757,
+   "yMin": -0.031,
+   "backFrac": 0
+  }
+ ],
+ "words": [
+  "跳ねる",
+  "跳ねる",
+  "跳ねながら転がる（2.4 回転）"
+ ],
+ "N": 12,
+ "S": 26,
+ "muscles": 26,
+ "ms": 7583,
+ "msPerIter": 6.3
+}

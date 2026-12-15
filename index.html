@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adjoint Creatures — Differentiable Physics &amp; Reverse-Mode AD in the Browser</title>
+<meta name="description" content="Soft-body creatures that learn to walk by differentiating a physics simulation backward in time. Edit the world in a custom language (∂L); a zero-dependency in-browser compiler generates its reverse-mode adjoint and JITs it to JS.">
+<meta name="theme-color" content="#0e1116">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Adjoint Creatures">
+<meta property="og:url" content="https://obiterlux.github.io/adjoint-creatures/">
+<meta property="og:title" content="Adjoint Creatures — Differentiable Physics &amp; Reverse-Mode AD in the Browser">
+<meta property="og:description" content="Differentiating physics backward in time to solve how soft bodies walk. Edit the world program; a zero-dependency compiler rebuilds its adjoint live in your browser.">
+<meta property="og:image" content="https://obiterlux.github.io/adjoint-creatures/assets/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Adjoint Creatures running in the browser: a soft-body creature with cyan prediction ghosts, yellow adjoint arrows, terrain gradient arrows, and the editable ∂L world program">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Adjoint Creatures — Differentiable Physics &amp; Reverse-Mode AD in the Browser">
+<meta name="twitter:description" content="Differentiating physics backward in time to solve how soft bodies walk. Zero-dependency compiler and reverse-mode AD running live in the browser.">
+<meta name="twitter:image" content="https://obiterlux.github.io/adjoint-creatures/assets/ogp.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1116'/%3E%3Cpath d='M14 46 L24 22 L40 22 L50 46' fill='none' stroke='%23ff6b7a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M24 22 L40 22' stroke='%237aa2c8' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 14 L32 4 M27 9 L32 4 L37 9' fill='none' stroke='%23ffd866' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8 52 H56' stroke='%237ee787' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+<div id="mobileBanner" role="note">
+  <span data-i18n="mobile.text">Desktop browser recommended for the full editor &amp; adjoint inspector.</span>
+  <button id="mobileBannerClose" class="small" type="button" aria-label="Close" data-i18n-aria="mobile.close">✕</button>
+</div>
+<header id="top">
+  <div class="brand">
+    <h1>Adjoint Creatures</h1>
+    <p data-i18n-html="brand.taglineHtml">Differentiating physics backward in time to <em>solve</em> how soft bodies walk</p>
+  </div>
+  <div class="top-controls">
+    <button id="btnLearn" class="primary" data-i18n-title="learn.title" title="Pause / resume learning (weight updates)">⏸ Pause learning</button>
+    <button id="btnInspect" data-i18n-title="inspect.title" title="Freeze time and step through the current prediction (forward) and its backward pass">🔍 Freeze &amp; inspect</button>
+    <button id="btnPose" data-i18n="pose.btn" data-i18n-title="pose.title" title="Put the creature back in its initial pose (the brain is kept)">Reset pose</button>
+    <button id="btnBrain" data-i18n="brain.btn" data-i18n-title="brain.title" title="Re-initialize the brain (weights) with new random numbers">New brain</button>
+    <label class="inline" data-i18n-title="horizon.title" title="How many seconds ahead to predict and backpropagate through"><span data-i18n="horizon.label">Horizon</span> <input id="rngHorizon" type="range" min="80" max="400" step="10" value="200"><span id="lblHorizon"></span></label>
+    <div id="langToggle" class="lang-toggle" role="group" data-i18n-title="lang.title" title="Language / 言語"><button type="button" data-lang="en">EN</button><span class="sep">/</span><button type="button" data-lang="ja" lang="ja">日本語</button></div>
+  </div>
+</header>
+
+<main id="layout">
+  <section id="left" class="panel">
+    <h2 data-i18n="h.body">Body</h2>
+    <div id="presets" class="chips"></div>
+    <div class="painter-wrap">
+      <canvas id="painter" width="264" height="168"></canvas>
+      <div class="brushes">
+        <label><input type="radio" name="brush" value="m" checked> <span class="sw sw-m"></span><span data-i18n="brush.muscle">Muscle</span></label>
+        <label><input type="radio" name="brush" value="#"> <span class="sw sw-b"></span><span data-i18n="brush.bone">Bone</span></label>
+        <label><input type="radio" name="brush" value="."> <span class="sw sw-e"></span><span data-i18n="brush.erase">Erase</span></label>
+      </div>
+      <p class="hint" data-i18n="painter.hint">Paint cells to draw a body; the creature is reborn with it.</p>
+    </div>
+    <h2 data-i18n="h.consts">World constants</h2>
+    <div id="sliders"></div>
+    <h2 data-i18n="h.verify">Verification</h2>
+    <div id="verify" class="mono small">—</div>
+    <button id="btnVerify" class="small" data-i18n="verify.btn">Re-check gradients</button>
+  </section>
+
+  <section id="center">
+    <div class="modebar panel">
+      <div class="mrow"><span class="mlabel" data-i18n="mode.objective">Goal</span><div id="objectives" class="chips"></div></div>
+      <div class="mrow"><span class="mlabel" data-i18n="mode.terrain">Terrain</span><div id="terrains" class="chips"></div><button id="btnSculpt" class="small" data-i18n="sculpt.btn" data-i18n-title="sculpt.title" title="Drag on the stage to draw the ground height">✏ Sculpt</button>
+        <span class="mlabel sep" data-i18n="terrainLearn.label" data-i18n-title="terrainLearn.title" title="Deform the terrain itself along ∂loss/∂terrain">Learn terrain</span><div id="terrainModes" class="chips"></div></div>
+      <div id="objNote" class="hint"></div>
+    </div>
+    <div class="stage-wrap panel">
+      <canvas id="stage"></canvas>
+      <div id="hud" class="mono"></div>
+      <div id="toast"></div>
+      <div id="viewOpts">
+        <label data-i18n-title="view.adjoint.title"><input id="chkAdjoint" type="checkbox" checked> <span data-i18n="view.adjoint">Adjoint arrows</span></label>
+        <label data-i18n-title="view.ghost.title"><input id="chkGhost" type="checkbox" checked> <span data-i18n="view.ghost">Prediction ghosts</span></label>
+        <label data-i18n-title="view.twin.title"><input id="chkTwin" type="checkbox" checked> <span data-i18n="view.twin">Untrained self</span></label>
+        <label data-i18n-title="view.world.title"><input id="chkWorld" type="checkbox" checked> <span data-i18n="view.world">World adjoint</span></label>
+        <label data-i18n-title="view.design.title"><input id="chkDesign" type="checkbox"> <span data-i18n="view.design">Body design gradient</span></label>
+      </div>
+      <div id="questList"></div>
+      <div id="questBar" data-i18n-title="quest.barTitle"></div>
+      <div id="tips"></div>
+      <div id="inspectBar">
+        <button id="insBack" class="small" data-i18n="ins.back" data-i18n-title="ins.back.title">◀ Rewind</button>
+        <button id="insPause" class="small">⏸</button>
+        <button id="insFwd" class="small" data-i18n="ins.fwd" data-i18n-title="ins.fwd.title">Play ▶</button>
+        <input id="insT" type="range" min="0" max="200" step="1" value="200">
+        <span id="insLabel" class="mono"></span>
+        <button id="insClose" class="small" data-i18n="ins.close">Done</button>
+      </div>
+    </div>
+    <div class="analysis">
+      <div class="panel cell">
+        <h3><span data-i18n="an.act">Muscle commands (predicted)</span><span class="sub" data-i18n="an.act.sub">muscle × t</span></h3>
+        <canvas id="heatAct" width="400" height="90"></canvas>
+        <h3><span data-i18n="an.adj">Responsibility ∂loss/∂command</span><span class="sub" data-i18n="an.adj.sub">backprop</span></h3>
+        <canvas id="heatAdj" width="400" height="90"></canvas>
+      </div>
+      <div class="panel cell">
+        <h3><span data-i18n="an.speed">Speed [m/s]</span><span class="sub" data-i18n="an.speed.sub">moving average</span></h3>
+        <canvas id="chartSpeed" width="400" height="90"></canvas>
+        <h3><span data-i18n="an.grad">Gradient size (log₁₀)</span><span class="sub" data-i18n="an.grad.sub">|∂loss/∂weights|</span></h3>
+        <canvas id="chartGrad" width="400" height="90"></canvas>
+      </div>
+      <div class="panel cell">
+        <h3 data-i18n="an.stats">Status</h3>
+        <div id="stats" class="mono small"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="right" class="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="src" data-i18n="tab.src">World program</button>
+      <button class="tab" data-tab="adj" data-i18n="tab.adj">Adjoint program</button>
+      <button class="tab" data-tab="wadj" data-i18n="tab.wadj">World adjoint</button>
+      <button class="tab" data-tab="js" data-i18n="tab.js">Generated JS</button>
+    </div>
+    <div id="tab-src" class="tabpane active">
+      <div class="editor">
+        <pre id="gutter" class="mono"></pre>
+        <div class="codewrap">
+          <pre id="hl" class="mono" aria-hidden="true"></pre>
+          <textarea id="code" class="mono" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div id="lineAdj" class="mono"></div>
+    </div>
+    <div id="tab-adj" class="tabpane"><pre id="adjText" class="mono viewer"></pre></div>
+    <div id="tab-wadj" class="tabpane"><pre id="wadjText" class="mono viewer"></pre></div>
+    <div id="tab-js" class="tabpane"><pre id="jsText" class="mono viewer"></pre></div>
+    <div id="compileStatus" class="mono small"></div>
+    <div class="editor-actions">
+      <button id="btnRevert" class="small" data-i18n="revert.btn" data-i18n-title="revert.title">Restore default world</button>
+      <button id="btnMinimal" class="small" data-i18n="minimal.btn" data-i18n-title="minimal.title">Minimal world (~60 lines)</button>
+    </div>
+  </section>
+</main>
+
+<script src="src/core/dl_parse.js"></script>
+<script src="src/core/dl_compile.js"></script>
+<script src="src/core/dl_ad.js"></script>
+<script src="src/core/dl_exec.js"></script>
+<script src="src/core/dl_print.js"></script>
+<script src="src/core/model.js"></script>
+<script src="src/core/creature.js"></script>
+<script src="src/core/presets.js"></script>
+<script src="src/core/worlds.js"></script>
+<script src="src/ui/i18n.js"></script>
+<script src="src/ui/quests.js"></script>
+<script src="src/ui/render.js"></script>
+<script src="src/ui/app.js"></script>
+</body>
+</html>

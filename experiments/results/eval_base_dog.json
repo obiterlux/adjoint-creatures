@@ -1,0 +1,73 @@
+{
+ "id": "dog",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  4.08,
+  4.2,
+  2.81
+ ],
+ "dist400": [
+  4.08,
+  5,
+  4.52
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 4.078,
+   "airFrac": 0.581,
+   "contactFrac": 0.031,
+   "turns": -0.434,
+   "cyRange": 0.312,
+   "cyMax": 0.517,
+   "vmax": 17.309,
+   "strainMax": 1.061,
+   "yMin": -0.022,
+   "backFrac": 0
+  },
+  {
+   "dist": 5.003,
+   "airFrac": 0.727,
+   "contactFrac": 0.03,
+   "turns": -3.233,
+   "cyRange": 0.678,
+   "cyMax": 0.816,
+   "vmax": 16.493,
+   "strainMax": 1.076,
+   "yMin": -0.032,
+   "backFrac": 0.002
+  },
+  {
+   "dist": 4.519,
+   "airFrac": 0.539,
+   "contactFrac": 0.041,
+   "turns": -1.171,
+   "cyRange": 0.355,
+   "cyMax": 0.502,
+   "vmax": 17.415,
+   "strainMax": 0.933,
+   "yMin": -0.015,
+   "backFrac": 0.002
+  }
+ ],
+ "words": [
+  "跳ねる",
+  "跳ねながら転がる（3.2 回転）",
+  "跳ねながら転がる（1.2 回転）"
+ ],
+ "N": 16,
+ "S": 36,
+ "muscles": 36,
+ "ms": 10189,
+ "msPerIter": 8.5
+}

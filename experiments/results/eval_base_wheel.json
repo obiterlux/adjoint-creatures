@@ -1,0 +1,73 @@
+{
+ "id": "wheel",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  3.06,
+  3.08,
+  3.96
+ ],
+ "dist400": [
+  3.06,
+  3.08,
+  3.96
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 3.056,
+   "airFrac": 0.828,
+   "contactFrac": 0.03,
+   "turns": 0.188,
+   "cyRange": 0.515,
+   "cyMax": 0.685,
+   "vmax": 13.639,
+   "strainMax": 0.604,
+   "yMin": -0.036,
+   "backFrac": 0.162
+  },
+  {
+   "dist": 3.085,
+   "airFrac": 0.605,
+   "contactFrac": 0.053,
+   "turns": -2.793,
+   "cyRange": 0.233,
+   "cyMax": 0.43,
+   "vmax": 6.943,
+   "strainMax": 0.455,
+   "yMin": -0.007,
+   "backFrac": 0.042
+  },
+  {
+   "dist": 3.955,
+   "airFrac": 0.878,
+   "contactFrac": 0.024,
+   "turns": -1.899,
+   "cyRange": 0.895,
+   "cyMax": 1.082,
+   "vmax": 10.624,
+   "strainMax": 0.524,
+   "yMin": -0.006,
+   "backFrac": 0.022
+  }
+ ],
+ "words": [
+  "跳ねる",
+  "跳ねながら転がる（2.8 回転）",
+  "跳ねながら転がる（1.9 回転）"
+ ],
+ "N": 9,
+ "S": 24,
+ "muscles": 8,
+ "ms": 8264,
+ "msPerIter": 6.9
+}

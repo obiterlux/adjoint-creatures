@@ -1,0 +1,73 @@
+{
+ "id": "tower",
+ "cfg": {},
+ "tag": "base",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "dist150": [
+  2.66,
+  1.6,
+  2.27
+ ],
+ "dist400": [
+  2.66,
+  2.72,
+  3.09
+ ],
+ "div": [
+  0,
+  0,
+  0
+ ],
+ "gaits": [
+  {
+   "dist": 2.663,
+   "airFrac": 0.733,
+   "contactFrac": 0.038,
+   "turns": -2.395,
+   "cyRange": 0.553,
+   "cyMax": 0.701,
+   "vmax": 16.633,
+   "strainMax": 0.909,
+   "yMin": -0.022,
+   "backFrac": 0.22
+  },
+  {
+   "dist": 2.718,
+   "airFrac": 0.784,
+   "contactFrac": 0.029,
+   "turns": -0.73,
+   "cyRange": 0.938,
+   "cyMax": 1.056,
+   "vmax": 17.065,
+   "strainMax": 0.74,
+   "yMin": -0.013,
+   "backFrac": 0.296
+  },
+  {
+   "dist": 3.093,
+   "airFrac": 0.565,
+   "contactFrac": 0.052,
+   "turns": -0.779,
+   "cyRange": 0.402,
+   "cyMax": 0.51,
+   "vmax": 12.806,
+   "strainMax": 0.739,
+   "yMin": -0.019,
+   "backFrac": 0.062
+  }
+ ],
+ "words": [
+  "跳ねながら転がる（2.4 回転）",
+  "跳ねる",
+  "跳ねながら転がる（0.8 回転）"
+ ],
+ "N": 10,
+ "S": 21,
+ "muscles": 21,
+ "ms": 6966,
+ "msPerIter": 5.8
+}
